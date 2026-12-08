@@ -151,3 +151,60 @@ body main {
   max-width: 620px;
   padding-bottom: max(42px, env(safe-area-inset-bottom));
 }
+.hidden {
+  display: none !important;
+}
+nav.controls a {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  text-decoration: none;
+  background: #edf2ef;
+  font-weight: 600;
+}
+.banner {
+  border: 1px solid #bc7223;
+  background: #fdf3e7;
+  color: #7c4a14;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 12px 0;
+}
+.banner.muted {
+  border-color: var(--line);
+  background: #eef3f1;
+  color: var(--muted);
+}
+.banner p {
+  margin: 4px 0 8px;
+}
+.subpanel {
+  border-top: 1px dashed var(--line);
+  margin-top: 16px;
+  padding-top: 14px;
+}
+.draft-meta,
+.hint {
+  color: var(--muted);
+  font-size: 14px;
+}
+p.supplement,
+.supplement {
+  color: #7c4a14;
+  font-weight: 600;
+}
+article button {
+  margin-top: 8px;
+}
+h3 {
+  font-size: 16px;
+  margin: 0;
+}
+details summary {
+  font-weight: 600;
+  padding: 8px 0;
+}
+article a {
+  display: inline-block;
+  margin-top: 6px;
+}

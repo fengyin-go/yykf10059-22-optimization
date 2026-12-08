@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "@playwright/test": "^1.65.2",
+    "fake-indexeddb": "^6.2.9",
+    "playwright": "^1.65.2"
+  }
+}

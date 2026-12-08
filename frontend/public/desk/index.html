@@ -1,32 +1,172 @@
-<!doctype html><html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#166554"><title>巡检随手记</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><link rel="stylesheet" href="./desk.css">
-</head><body><main><header><a href="/area">业务模块</a><h1>巡检随手记</h1><p>用手机记录点位与观察。首次打开后，可在离线状态下继续填写和保存。</p></header>
-<output id="status" aria-live="polite"></output><section>
-  <h2>现场观察</h2>
-  <form id="form">
-    <label
-      >点位名称<input
-        id="site"
-        required
-        maxlength="80"
-        autocomplete="off"
-        placeholder="例如：南坡二号样点" /></label
-    ><label
-      >观察笔记<textarea id="note" required maxlength="3000"></textarea>
-    </label>
-    <div class="controls">
-      <button id="locate" class="secondary" type="button">记录当前位置</button
-      ><small id="location"></small>
-    </div>
-    <p><button>保存到本机</button></p>
-  </form>
-</section>
-<section>
-  <div class="controls">
-    <h2>本机日志</h2>
-    <button id="export" class="secondary">导出日志</button>
-  </div>
-  <div id="items"></div>
-</section>
-</main><script type="module" src="./main.js"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#166554" />
+    <title>巡检随手记</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="stylesheet" href="./desk.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <nav class="controls">
+          <a href="#/form">现场表单</a>
+          <a href="#/readings">读数台账</a>
+          <a href="#/handover">交班清单</a>
+          <a href="#/logs">本机日志</a>
+        </nav>
+        <h1>巡检随手记</h1>
+        <p>用手机记录点位与观察。首次打开后，可在离线状态下继续填写和保存，两个窗口可续写同一份观察草稿。</p>
+      </header>
+      <output id="status" aria-live="polite"></output>
+
+      <!-- ── 视图一：现场表单（含待续写 / 补记面板） ── -->
+      <section id="view-form" class="view">
+        <h2>现场观察</h2>
+
+        <div id="retired-banner" class="banner hidden" data-testid="retired-banner">
+          <strong>本窗口已退出</strong>
+          <p id="retired-text">接班人已凭提交编号完成抄录，旧窗口不再编辑这份观察，可到「本机日志」查回原日志。</p>
+          <a id="retired-link" href="#/logs">查回原日志</a>
+        </div>
+
+        <div id="readonly-banner" class="banner muted hidden" data-testid="readonly-banner">
+          <span id="readonly-text">这份观察已确认成单，只能查回原日志，不能重复成单或再编辑。</span>
+        </div>
+
+        <p id="draft-meta" class="draft-meta" data-testid="draft-meta"></p>
+
+        <form id="form">
+          <label
+            >点位名称
+            <input id="site" required maxlength="80" autocomplete="off" placeholder="例如：南坡二号样点" />
+          </label>
+          <label
+            >观察笔记
+            <textarea id="note" required maxlength="3000"></textarea>
+          </label>
+          <label
+            >仪表编号
+            <input id="meter" maxlength="60" autocomplete="off" placeholder="选填，默认按顺序生成" />
+          </label>
+          <label
+            >本次读数（厘米）
+            <input id="reading" type="number" inputmode="decimal" step="0.1" min="0" placeholder="例如：17" />
+          </label>
+          <div class="controls">
+            <button id="locate" class="secondary" type="button">记录当前位置</button>
+            <small id="location">尚未定位</small>
+          </div>
+          <label
+            >定位说明
+            <input id="locationText" maxlength="200" autocomplete="off" placeholder="选填，例如：样点东侧三米水泥桩旁" />
+          </label>
+          <p class="controls">
+            <button id="submit" data-testid="submit-observation">保存到本机并确认</button>
+            <button id="new-draft" class="secondary" type="button">新建一份观察</button>
+          </p>
+        </form>
+
+        <div id="pending-panel" class="subpanel hidden" data-testid="pending-panel">
+          <div class="controls">
+            <h3>待续写（其它窗口锁屏前留下、且有改动的草稿）</h3>
+            <button id="refresh-pending" class="secondary" type="button">刷新</button>
+          </div>
+          <div id="pending-items"></div>
+        </div>
+
+        <!-- 补记：沿用已有日志编号查回原文，与已登记读数分开提交 -->
+        <details id="supplement-panel" data-testid="supplement-panel">
+          <summary>离线补记（按日志编号 / 提交编号查回原文）</summary>
+          <div class="subpanel">
+            <form id="supplement-lookup-form">
+              <label
+                >日志编号或提交编号
+                <input id="supplement-lookup" autocomplete="off" placeholder="例如 GC-20261208-001 或 SUB-XXXX" />
+              </label>
+              <button id="supplement-lookup-btn" type="button">查回原文</button>
+            </form>
+
+            <div id="supplement-editor" class="hidden">
+              <article id="supplement-source" data-testid="supplement-source"></article>
+              <form id="supplement-form">
+                <label
+                  >补测读数（厘米）
+                  <input id="supplement-reading" type="number" inputmode="decimal" step="0.1" min="0" placeholder="例如：19" />
+                </label>
+                <label
+                  >余下观察
+                  <textarea id="supplement-note" maxlength="3000" placeholder="把恢复后还没记完的观察单独办完"></textarea>
+                </label>
+                <label
+                  >定位说明
+                  <input id="supplement-location" maxlength="200" autocomplete="off" />
+                </label>
+                <p id="supplement-state" class="draft-meta" data-testid="supplement-state"></p>
+                <p class="controls">
+                  <button id="supplement-submit" data-testid="supplement-submit">提交补记</button>
+                  <button id="supplement-cancel" class="secondary" type="button">取消</button>
+                </p>
+              </form>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ── 视图二：读数台账 ── -->
+      <section id="view-readings" class="view hidden">
+        <div class="controls">
+          <h2>读数台账</h2>
+          <button id="refresh-readings" class="secondary" type="button">刷新</button>
+        </div>
+        <p class="hint">确认的现场日志在此转入台账；补测读数单列，不覆盖首次登记。</p>
+        <div id="readings-items" data-testid="readings-list"></div>
+      </section>
+
+      <!-- ── 视图三：交班清单 ── -->
+      <section id="view-handover" class="view hidden">
+        <div class="controls">
+          <h2>交班清单</h2>
+          <button id="refresh-handover" class="secondary" type="button">刷新</button>
+        </div>
+        <form id="transcribe-form" class="subpanel">
+          <label
+            >接班人凭提交编号抄录设备读数
+            <input id="transcribe-submission" autocomplete="off" placeholder="粘贴现场日志出示的提交编号" />
+          </label>
+          <button id="transcribe-btn" data-testid="transcribe-btn" type="button">核对台账并抄录</button>
+        </form>
+        <div id="handover-items" data-testid="handover-list"></div>
+      </section>
+
+      <!-- ── 视图四：本机日志（含编号查回入口） ── -->
+      <section id="view-logs" class="view hidden">
+        <div class="controls">
+          <h2>本机日志</h2>
+          <button id="export" class="secondary" type="button">导出日志</button>
+        </div>
+        <form id="log-lookup-form" class="subpanel">
+          <label
+            >按日志编号 / 提交编号查回
+            <input id="log-lookup" autocomplete="off" placeholder="刷新后按原编号核查抄表依据" />
+          </label>
+          <button id="log-lookup-btn" type="button">查回</button>
+        </form>
+        <div id="items"></div>
+      </section>
+
+      <!-- ── 视图五：日志详情（可刷新，hash 保留原编号） ── -->
+      <section id="view-detail" class="view hidden">
+        <div class="controls">
+          <h2>日志详情</h2>
+          <a id="detail-back" href="#/logs">返回本机日志</a>
+        </div>
+        <div id="detail-body" data-testid="detail-body"></div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
